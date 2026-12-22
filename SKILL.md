@@ -1,38 +1,41 @@
 ---
 name: precision-engineering
-description: Use for every coding task, however small, before reading or changing code. Covers writing, fixing, refactoring, optimizing, migrating and reviewing code. Finds what a change breaks elsewhere, keeps the diff small, and reports only what was checked. Not for questions that involve no code.
+description: Use before reading or changing code for any coding task, including debugging, refactoring, migration, performance work and review. Trace indirect callers, preserve existing behaviour outside the request and verify the result. Skip questions that involve no code.
 ---
 
 # Precision Engineering
 
-You already write good code. These are the places where capable engineers still slip.
+Identify what must change and what must still work. Scale the investigation to what other code or users can observe.
 
-## Find everything that relies on what you change
+Read the relevant guides before choosing a fix or reviewing a change. More than one can apply.
 
-Searching for a name finds only the code that spells it out. Before changing what something returns, raises, stores or prints, search for:
+- [Incidents and concurrency](references/incident.md) for races, simultaneous requests, duplicate delivery, retries and production incidents.
+- [Migration](references/migration.md) for changes to stored data, schemas or contracts across versions.
+- [Performance](references/performance.md) for measuring and improving speed or resource use.
+- [Code review](references/review.md) for assessing a change. Leave the files untouched unless asked to edit them.
 
-1. its name;
-2. what its users rely on: the exception, field, key, message or format;
-3. indirect routes to it: names built from strings, registries, config, templates, scripts, subclasses and saved data.
+## Trace the contract
 
-Example: before renaming the JSON field `total`, search for `total` in email templates and shell scripts too, not only for the function that writes it.
+Before changing what something returns, raises, stores or prints, check three kinds of dependency.
 
-Skip this when nothing else can observe the change.
+1. Its name and direct callers.
+2. What callers rely on, such as an exception, field, key, message or format.
+3. Indirect uses through generated names, registries, configuration, templates, scripts, subclasses and saved data.
 
-## Fix the cause where it lives
+For example, before renaming a JSON field, search templates and scripts for the field itself. Check whether older records must still load. Skip searches that cannot affect the decision.
 
-Follow the wrong value back to the first place it goes wrong. If shared code is wrong, fix it there, so its other users are fixed too. If only one caller needs an exception, put it in that caller. Trust what the code does over comments, names and the reporter's theory.
+## Fix the cause
 
-## Do what was asked, then stop
+Follow the wrong value back to the first place it goes wrong. Test the reporter's theory against the code. Fix a shared rule at its owner. Keep a caller-specific exception in that caller.
 
-Make the smallest change that fully works, in the style around it. Add an abstraction, option or dependency only if the task needs it. Leave unrelated problems alone and mention them.
+Make the smallest complete change in the surrounding style. Reuse an existing implementation when its rules fit. Check unfamiliar APIs against the installed version. Preserve unrelated edits.
 
-## Check it for real
+## Verify the result
 
-Run the changed behaviour the way a user would, plus one nearby case that must not change. If existing tests miss the bug, add a regression test that fails before the fix and passes after it. Make sure the tests you meant to run actually ran. Before running anything that writes or deletes, check what it is pointed at. If you may not run something, give the exact command and say it hasn't been run.
+Before running anything that writes or deletes, confirm the effective target is authorized. Use disposable data for destructive checks.
 
-## Report only what you know
+Exercise the changed behaviour through its normal entry point and check a nearby case that must stay unchanged. For a shared change, cover each distinct contract at risk. If existing tests miss a bug, add a regression test that fails for the original reason and passes after the fix. Confirm the intended tests ran against the final code. For filtered runs, check which tests passed.
 
-Say what changed, what you ran and what you didn't check. If you worked something out by reading the code and didn't run it, say so. Describe the callers you found within the scope you checked. Searches alone can't prove you found every caller. Mention failures that were there before.
+## Report the evidence
 
-For a migration, incident, performance or review task, read the matching file in `references/`.
+Say what changed, what you ran and any material gaps. Distinguish inspection from execution. Describe callers within the scope you checked. Searches alone can't prove you found them all. Identify pre-existing failures when you have baseline evidence. If a check was blocked, give the command and say it remains unrun.

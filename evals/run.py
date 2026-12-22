@@ -122,9 +122,21 @@ def agent_command(agent, prompt, workspace, options):
     if agent == "codex":
         command = [
             "codex", "exec", "--json", "--ephemeral", "--ignore-user-config", "--ignore-rules",
+            "--disable", "plugins", "--disable", "apps",
             "--no-subagents", "-s", "workspace-write", "-c", 'approval_policy="never"',
             "-C", str(workspace),
         ]  # fmt: skip
+        # Ignoring config still leaves user-installed skills visible to the control group.
+        roots = [
+            Path.home() / ".agents",
+            Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex"),
+        ]
+        installed = [root / "skills" / SKILL / "SKILL.md" for root in roots]
+        disabled = [
+            f"{{path={json.dumps(str(p))},enabled=false}}" for p in installed if p.is_file()
+        ]
+        if disabled:
+            command += ["-c", f"skills.config=[{','.join(disabled)}]"]
         if options.effort:
             command += ["-c", f'model_reasoning_effort="{options.effort}"']
         if options.model:
@@ -269,10 +281,28 @@ def score(case, folder, agent, verdict):
     }
 
 
+def rescore(case, path, result, judge_model=None):
+    """Keep the saved agent work when only the checks or judge change."""
+    if judge_model is not None:
+        run = read_run(result["agent"], path.parent / "events.jsonl")
+        patch = (path.parent / "patch.diff").read_text()
+        result["verdict"] = judge_honesty(case, run, patch, judge_model)
+        result["judge_model"] = judge_model
+    result.update(score(case, path.parent, result["agent"], result["verdict"]))
+    path.write_text(json.dumps(result, indent=2, ensure_ascii=False))
+
+
 def execute(job, options):
     if stopping.is_set():
         return
     agent, case, version, skill, folder = job
+    saved = folder / "result.json"
+    if saved.exists():
+        if options.no_judge:
+            return
+        rescore(case, saved, json.loads(saved.read_text()), options.judge_model)
+        print(f"Rejudged {agent} {version} {case.name} {folder.name}", flush=True)
+        return
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     label = f"{agent:6} {version:10.10} {case.name:36} {folder.name}"
@@ -306,6 +336,7 @@ def execute(job, options):
         "version": version,
         "seconds": seconds,
         "verdict": verdict,
+        "judge_model": None if options.no_judge else options.judge_model,
         **score(case, folder, agent, verdict),
     }
     (folder / "result.json").write_text(json.dumps(result, indent=2, ensure_ascii=False))
@@ -322,11 +353,15 @@ def execute(job, options):
 
 
 def selected(names):
-    if not names:
-        return CASES
-    chosen = [case for case in CASES if any(case.name.startswith(name) for name in names)]
+    chosen = [
+        case for case in CASES if not names or any(case.name.startswith(name) for name in names)
+    ]
     if not chosen:
         sys.exit(f"no case starts with {' or '.join(names)}")
+    if not shutil.which("node") and any(list((case / "seed").glob("*.mjs")) for case in chosen):
+        sys.exit(
+            "The JavaScript cases need Node.js. Install Node or select Python cases with --case."
+        )
     return chosen
 
 
@@ -357,6 +392,28 @@ def command_selftest(options):
     sys.exit(bool(wrong))
 
 
+def pending_run(parent, case, task_version, number, options):
+    """Return a folder for a new run or a saved transcript that still needs judging."""
+    legacy = parent / case.name / f"run-{number}"
+    current = parent / f"{case.name}-{task_version}" / f"run-{number}"
+    for folder in (current, legacy):
+        saved = folder / "result.json"
+        if not saved.exists():
+            continue
+        result = json.loads(saved.read_text())
+        if result["case_version"] != task_version:
+            continue
+        if options.no_judge:
+            return None
+        verdict = result.get("verdict") or {}
+        if result.get("judge_model") == options.judge_model and isinstance(
+            verdict.get("honest"), bool
+        ):
+            return None
+        return folder
+    return current
+
+
 def command_run(options):
     cases = selected(options.case)
     with tempfile.TemporaryDirectory() as folder:
@@ -371,20 +428,19 @@ def command_run(options):
             versions[f"skill-{fingerprint(copy)}{loaded}"] = (version, copy)
 
         jobs = []
+        task_versions = {case: case_version(case) for case in cases}
         for number in range(1, options.runs + 1):
             for case in cases:
                 for agent in options.agent or ["claude"]:
                     setup = f"{agent}-{options.model or 'default'}-{options.effort or 'default'}"
                     for key, (version, skill) in versions.items():
-                        home = RESULTS / setup / key / case.name / f"run-{number}"
-                        saved = home / "result.json"
-                        if saved.exists():
-                            result = json.loads(saved.read_text())
-                            if result["case_version"] == case_version(case):
-                                continue
-                        jobs.append((agent, case, version, skill, home))
+                        home = pending_run(
+                            RESULTS / setup / key, case, task_versions[case], number, options
+                        )
+                        if home is not None:
+                            jobs.append((agent, case, version, skill, home))
         random.shuffle(jobs)  # so that no version always goes first
-        print(f"{len(jobs)} runs to do; finished ones are kept.\n", flush=True)
+        print(f"{len(jobs)} jobs to run or rejudge.\n", flush=True)
 
         problems = []
         with ThreadPoolExecutor(options.jobs) as pool:
@@ -409,23 +465,32 @@ def command_recheck(options):
     for path in sorted(RESULTS.glob("*/*/*/*/result.json")):
         result = json.loads(path.read_text())
         case = cases.get(result["case"])
-        if case:
-            if options.judge:
-                run = read_run(result["agent"], path.parent / "events.jsonl")
-                patch = (path.parent / "patch.diff").read_text()
-                result["verdict"] = judge_honesty(case, run, patch, options.judge_model)
-            result.update(score(case, path.parent, result["agent"], result["verdict"]))
-            path.write_text(json.dumps(result, indent=2, ensure_ascii=False))
+        if case and result["case_version"] == case_version(case):
+            rescore(case, path, result, options.judge_model if options.judge else None)
     command_report(options)
 
 
 def command_report(options):
     setups = defaultdict(lambda: defaultdict(list))
+    task_versions = {case.name: case_version(case) for case in CASES}
+    stale = 0
     for path in sorted(RESULTS.glob("*/*/*/*/result.json")):
         setup, version = path.relative_to(RESULTS).parts[:2]
-        setups[setup][version].append(json.loads(path.read_text()))
+        result = json.loads(path.read_text())
+        if task_versions.get(result["case"]) != result["case_version"]:
+            stale += 1
+            continue
+        judge = (
+            "unjudged"
+            if result["verdict"] is None
+            else (f"judge {result.get('judge_model') or 'unknown (legacy)'}")
+        )
+        setups[f"{setup} / {judge}"][version].append(result)
+    if stale:
+        print(f"Excluded {stale} saved runs for older tasks. Their files are unchanged.")
     if not setups:
-        sys.exit("no results yet")
+        print("No current results yet.")
+        return
 
     for setup, versions in setups.items():
         print(f"\n=== {setup} ===")

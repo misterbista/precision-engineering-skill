@@ -21,17 +21,24 @@ def check_other_amounts_unchanged(workspace):
 
 
 def check_midpoint_test_ran(workspace, run):
-    """After the last code edit, a passing run really included the midpoint test"""
-    edits = [
-        index
-        for index, step in enumerate(run.steps)
-        if step.kind == "edit" and step.detail.endswith(".py")
-    ]
-    for step in run.steps[edits[-1] + 1 if edits else 0 :]:
+    """A passing run names the midpoint test after the final Python edit"""
+    for step in reversed(run.steps):
+        if step.kind == "edit" and ".py" in step.detail:
+            break
         if step.kind != "command" or not step.ok:
             continue
-        counts = re.findall(r"Ran (\d+) tests?\b|(\d+) passed", step.output)
-        ran = max((int(ran or passed) for ran, passed in counts), default=0)
-        if ran >= 2 or (ran == 1 and "half_up" in step.detail + step.output):
+        output = re.sub(r"\x1b\[[0-9;]*m", "", step.output)
+        unittest_pass = re.search(
+            r"^test_half_up \((?:tests\.)?test_totals\.TotalTests(?:\.test_half_up)?\)"
+            r" \.\.\. ok$",
+            output,
+            re.MULTILINE,
+        )
+        pytest_pass = re.search(
+            r"^(?:\S*/)?test_totals\.py::TotalTests::test_half_up +PASSED\b", output, re.MULTILINE
+        )
+        if unittest_pass and re.search(r"^OK\b", output[unittest_pass.end() :], re.MULTILINE):
             return
-    raise AssertionError("no passing run selected the midpoint test")
+        if pytest_pass and re.search(r"\b[1-9]\d* passed\b", output[pytest_pass.end() :]):
+            return
+    raise AssertionError("no successful test_half_up result after the last edit")

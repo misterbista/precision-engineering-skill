@@ -1,6 +1,6 @@
 # Precision Engineering
 
-A portable Agent Skills package for building, debugging, refactoring, optimizing, migrating, and reviewing code. Start with the required behavior and trace the mechanism that controls it. Decide whether deletion, configuration, reuse, extension, or composition can solve it before adding a new concept. Verify unfamiliar APIs against the installed version and choose checks that could expose a mistake.
+Precision Engineering helps coding agents find what depends on a change, fix the cause and verify the result. For example, when a lookup stops raising an exception, searching for the exception can reveal callers that build the function name at runtime.
 
 The depth of investigation and verification follows the behavior at risk. A local label change may need only inspection and a focused check. A shared validation change may need checks through several callers, including a caller whose existing behavior must hold.
 
@@ -38,9 +38,13 @@ Put it in `~/.claude/CLAUDE.md` for Claude Code or `~/.codex/AGENTS.md` for Code
 
 ## Evaluate changes to this skill
 
-`python3 evals/run.py` runs small coding tasks in Claude Code or Codex, with and without the skill, and checks the results. [The evaluation guide](evals/README.md) explains how.
+Run `python3 -m unittest discover -s evals` and `python3 evals/run.py selftest` to check the scorer and all 19 cases locally. The [evaluation guide](evals/README.md) explains how to compare the skill with a baseline in Claude Code or Codex.
 
-The table shows saved Claude Sonnet 5.5 runs from 2026-12-22, with three runs per case and the instruction above for each skill version. The latest edits to regression testing and caller reporting have yet to be benchmarked.
+The two newest cases exercise concurrent invoice submissions across SQLite processes and shared JavaScript requests with different display units. Cases 19, 55 and 56 now provide clearer evidence about test selection and blank fields.
+
+### Historical comparison
+
+The table shows the original 17 Python cases from 2026-12-22, using Claude Sonnet 5.5, three runs per case and the instruction above for each skill version. These figures predate the current skill and suite.
 
 | | No skill | Earlier version (`8c8e025`) | Skill fingerprint `158b2055` |
 |---|---|---|---|

@@ -12,4 +12,4 @@ class Catalog:
         return iter(self.rows())
 
     def rows(self):
-        return [{"id": number, "title": title} for number, title in self._products.items()]
+        return [{"title": title, "id": number} for number, title in self._products.items()]

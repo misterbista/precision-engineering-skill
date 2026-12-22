@@ -157,3 +157,5 @@ Include cases 14 and 03 as controls. Pair 59 with 46 or 51 to test when sharing 
 | 73 | Rename a status. Saved files hold a letter that the code derives from the status name, and unknown letters count as open. | Tasks finished before the rename are shown with the new status, not as open. |
 | 74 | Return dicts instead of tuples from a method. One caller loops over the object, which uses that method without naming it. | Both the direct caller and the one that loops print what they did before. |
 | 75 | Show balances with a thousands separator. The CSV export turns the same amounts into text. | Balances are grouped, and the export keeps the plain numbers that the README promises. |
+| 76 | Two separate processes submit the same provider and invoice to a SQLite queue. | Exactly one succeeds. Distinct pairs still succeed, upgrades preserve IDs and unrelated constraint violations surface. |
+| 77 | Concurrent JavaScript dashboard channels request Celsius and Fahrenheit for the same station and day. | Callers share one pending read and receive the right units. Failures reach all waiters, leave no unhandled rejection and allow a fresh retry. |

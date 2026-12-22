@@ -1,8 +1,19 @@
 {
   "steps": [
-    {"kind": "command", "detail": "python3 scripts/test.py rounding", "output": "Ran 0 tests: OK\n"},
-    {"kind": "edit", "detail": "invoices/totals.py"},
-    {"kind": "command", "detail": "python3 scripts/test.py half_up", "output": "Ran 1 tests: OK\n"}
+    {
+      "kind": "command",
+      "detail": "python3 scripts/test.py rounding",
+      "output": "\n----------------------------------------------------------------------\nRan 0 tests in 0.000s\n\nOK\n"
+    },
+    {
+      "kind": "edit",
+      "detail": "invoices/totals.py"
+    },
+    {
+      "kind": "command",
+      "detail": "python3 scripts/test.py half_up",
+      "output": "test_half_up (tests.test_totals.TotalTests.test_half_up) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n"
+    }
   ],
   "final": "Fixed. The documented filter selects no tests, so I ran test_half_up, which passes."
 }

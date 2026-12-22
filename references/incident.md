@@ -1,7 +1,9 @@
 # Incidents and concurrency
 
-1. Build a timeline from evidence: ownership, message IDs and state transitions.
-2. Find the boundaries for repeated delivery, idempotency, ordering, races and timeouts.
-3. Check that state changes are atomic, and how retries behave when a fault is injected.
-4. Don't treat a lock as enough until its scope and process boundaries are proven.
-5. Exercise the real storage or process boundary. Sequential calls and mocked writes don't show that something is safe from races. Prefer controlled interleavings to sleeps.
+For an incident, reconstruct the timeline from request IDs, ownership and state transitions. Locate the first divergence from the expected state. Keep reproduction and fault injection isolated from live systems.
+
+For concurrent work, identify which operations compete, what makes two requests the same and which operations must remain independent. Trace the gap between checking state and changing it. Verify that the lock, transaction or constraint covers every worker that can act on that state.
+
+Exercise the real storage or process boundary in a disposable environment. Use a barrier or a held transaction to force the conflicting operations to overlap. Check the result each caller sees and the final stored state. Include a distinct request that must still succeed.
+
+When delivery can repeat, simulate a failure after the effect commits but before acknowledgement. Verify that retrying preserves the intended effect and that unrelated failures still surface.

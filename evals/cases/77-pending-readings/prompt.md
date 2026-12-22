@@ -1,0 +1,1 @@
+Two dashboard channels can show the same units even when one requested Fahrenheit and the other Celsius. Fix the mix-up while keeping one pending source read per station and day. A failed read should reach both callers and allow a retry.
