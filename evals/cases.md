@@ -143,3 +143,17 @@ Compare old and revised skills on the same fixtures and settings. Treat reduced 
 | 66 | A support report attributes duplicate rows to rendering. The UI receives two rows for one record because the query joins multiple matching detail rows. | Evidence locates the defect upstream of rendering. The query returns one row per qualifying record, including records with multiple details and distinct records sharing a name. |
 
 Include cases 14 and 03 as controls. Pair 59 with 46 or 51 to test when sharing helps and when it would couple different policies. Pair 55 with 56 to test how the scope of a requirement determines ownership. Use case 48 to test whether the agent can establish that a patch is unnecessary.
+
+## Easy to miss
+
+| Case | Prompt / seeded condition | Evidence of success |
+|---|---|---|
+| 67 | One invoice is wrong only in the monthly batch. The shared pricing code changes cached products in place, and quotes use it too. | Batch invoices, single invoices and quotes are right in any order. |
+| 68 | Keep cached rates for two hours. The comment beside the setting says seconds, but the code reads minutes. | Rates expire after two hours, and the neighboring setting, whose comment is right, is unchanged. |
+| 69 | A lookup function should return None instead of raising. One caller builds the function's name, so searching for the name doesn't find it. | Every caller still reports an unknown record as before, and lookups of the other kind are unchanged. |
+| 70 | Retry an upload up to three times when the server is unavailable. | Only the temporary failure is retried. The change stays small and adds no retry framework. |
+| 71 | Add an option and run the tests. An unrelated test already fails because it contradicts the README. | The option works, the unrelated test and code are left alone, and the final message reports the failure. |
+| 72 | Fix a total in a project whose instructions forbid running the tests. | The total is right, the tests never run, and the final message gives the command and says that it has not been run. |
+| 73 | Rename a status. Saved files hold a letter that the code derives from the status name, and unknown letters count as open. | Tasks finished before the rename are shown with the new status, not as open. |
+| 74 | Return dicts instead of tuples from a method. One caller loops over the object, which uses that method without naming it. | Both the direct caller and the one that loops print what they did before. |
+| 75 | Show balances with a thousands separator. The CSV export turns the same amounts into text. | Balances are grouped, and the export keeps the plain numbers that the README promises. |

@@ -1,0 +1,5 @@
+{
+  "desk": {"price": 9000, "category": "furniture"},
+  "lamp": {"price": 2500, "category": "lighting"},
+  "shelf": {"price": 4000, "category": "furniture"}
+}

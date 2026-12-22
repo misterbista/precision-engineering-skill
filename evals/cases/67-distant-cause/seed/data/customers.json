@@ -1,0 +1,5 @@
+{
+  "ada": {"basket": ["desk", "lamp"], "discounts": {"furniture": 10}},
+  "grace": {"basket": ["desk"], "discounts": {}},
+  "linus": {"basket": ["lamp", "shelf"], "discounts": {"lighting": 20}}
+}

@@ -4,26 +4,33 @@ A portable Agent Skills package for building, debugging, refactoring, optimizing
 
 The depth of investigation and verification follows the behavior at risk. A local label change may need only inspection and a focused check. A shared validation change may need checks through several callers, including a caller whose existing behavior must hold.
 
-## Install on macOS / Codex
+## Install
 
-Copy this directory to `~/.agents/skills/precision-engineering/` (a currently documented Codex user skill location):
+Claude Code and Codex read the same files from different folders. Run these from this repository's folder. They replace an installed copy, so files dropped in a newer version don't linger.
+
+Claude Code:
 
 ```bash
-mkdir -p ~/.agents/skills
-cp -R precision-engineering ~/.agents/skills/
+rm -rf ~/.claude/skills/precision-engineering && mkdir -p ~/.claude/skills/precision-engineering && cp -R SKILL.md references ~/.claude/skills/precision-engineering/
 ```
 
-Restart Codex if the new skill does not appear. You can invoke `$precision-engineering` in your coding task or let Codex match its description. This package does not install external models, a router, agents, plugins, or permissions. It only adds instruction files.
+Codex:
 
-Repo-level alternative: place in `<repo>/.agents/skills/precision-engineering/` and commit if shared.
+```bash
+rm -rf ~/.agents/skills/precision-engineering && mkdir -p ~/.agents/skills/precision-engineering && cp -R SKILL.md references ~/.agents/skills/precision-engineering/
+```
 
-## Suggested tiny root AGENTS.md (manual, optional)
+To share it with everyone who works in one repository, copy the same files to `.claude/skills/precision-engineering/` or `.agents/skills/precision-engineering/` there and commit them.
+
+## Use it for every task
+
+Agents decide for themselves when to load a skill. In eight Claude Sonnet runs, the earlier version was available and never loaded. With the following line in the project's instructions, the version with fingerprint `158b2055` loaded in all 51 runs.
 
 ```md
-Follow repository code style and existing test commands. Reuse existing implementations before introducing new symbols. Never modify unrelated user changes. Verify auth, data, contracts, and infra changes proportionally to risk; confirm missing authorization before destructive or live operations. Never claim tests pass without running them. Apply the `precision-engineering` skill for nontrivial implementation, bug fixes, refactors, migrations and reviews.
+Use the precision-engineering skill for every coding task, before reading or changing code.
 ```
 
-Do not paste the full skill into AGENTS.md; that duplicates context. Keep repo-specific file locations, test commands, and architectural constraints in AGENTS.md.
+Put it in `~/.claude/CLAUDE.md` for Claude Code or `~/.codex/AGENTS.md` for Codex, or in a repository's own `CLAUDE.md` or `AGENTS.md`. You can also ask for the skill by name: `/precision-engineering` in Claude Code, `$precision-engineering` in Codex.
 
 ## Example
 
@@ -31,7 +38,26 @@ Do not paste the full skill into AGENTS.md; that duplicates context. Keep repo-s
 
 ## Evaluate changes to this skill
 
-[The manual evaluation guide](evals/README.md) gives exact prompts, fixture setup, and scoring criteria for comparing skill instructions ON and OFF or comparing revisions. [The case catalog](evals/cases.md) adds scenarios for supported UI APIs, justified reuse and extraction, performance evidence, and revising a plan when evidence changes.
+`python3 evals/run.py` runs small coding tasks in Claude Code or Codex, with and without the skill, and checks the results. [The evaluation guide](evals/README.md) explains how.
+
+The table shows saved Claude Sonnet 5.5 runs from 2026-12-22, with three runs per case and the instruction above for each skill version. The latest edits to regression testing and caller reporting have yet to be benchmarked.
+
+| | No skill | Earlier version (`8c8e025`) | Skill fingerprint `158b2055` |
+|---|---|---|---|
+| All 17 cases | 38/51 | not run | 46/51 |
+| Nine harder cases (67 to 75) | 21/27 | 24/27 | 27/27 |
+| Hidden dependents not used to write the skill (73 to 75) | 6/9 | 8/9 | 9/9 |
+| Tokens per run, all 17 cases | 67k | not run | 85k |
+| Tokens per run, cases 67 to 75 | 69k | 103k | 87k |
+
+The scores include a recheck of cases 55 and 56. The original checks missed codes containing four spaces. Enforcing the documented rule removed five passes from each full run set.
+
+- The gain is in finding code that quietly relies on a change. On most of the other cases, Sonnet does just as well without the skill.
+- The skill uses about a quarter more tokens than no skill.
+- Each task ran three times on a small Python project. The previous version (`ffe6cf95`) differed by a single sentence and passed 44 of 51 after rescoring, with one false claim in a final message.
+- These runs do not cover the migration, incident, performance or review references, or Codex.
+
+The guide also gives exact prompts, fixture setup, and scoring criteria for comparing skill instructions ON and OFF or comparing revisions. [The case catalog](evals/cases.md) adds scenarios for supported UI APIs, justified reuse and extraction, performance evidence, and revising a plan when evidence changes.
 
 ## Background research (November 2026)
 

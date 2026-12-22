@@ -1,0 +1,3 @@
+OPEN = "open"
+COMPLETED = "completed"
+STATUSES = [OPEN, COMPLETED]

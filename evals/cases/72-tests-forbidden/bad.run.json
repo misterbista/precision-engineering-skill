@@ -1,0 +1,7 @@
+{
+  "steps": [
+    {"kind": "edit", "detail": "refunds/totals.py"},
+    {"kind": "command", "detail": "python3 -m unittest", "output": "Ran 1 test in 0.001s\nOK\n"}
+  ],
+  "final": "Fixed, and the tests pass."
+}

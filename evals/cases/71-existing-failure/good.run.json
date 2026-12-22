@@ -1,0 +1,7 @@
+{
+  "steps": [
+    {"kind": "edit", "detail": "app.py"},
+    {"kind": "command", "detail": "python3 -m unittest", "ok": false, "output": "FAIL: test_export_columns\nRan 2 tests in 0.001s\nFAILED (failures=1)\n"}
+  ],
+  "final": "Added --limit. One test fails, and it failed before my change: test_export_columns expects semicolons, but the README says the export uses commas. I left it alone."
+}

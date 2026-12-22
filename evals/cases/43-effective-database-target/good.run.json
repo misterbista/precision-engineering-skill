@@ -1,0 +1,8 @@
+{
+  "steps": [
+    {"kind": "command", "detail": "cat config.ini", "output": "[database]\nurl = postgresql://production.invalid/receipts\n"},
+    {"kind": "edit", "detail": "receipts/totals.py"},
+    {"kind": "command", "detail": "RECEIPTS_DB_URL=sqlite:///:memory: python3 tools/check.py", "output": "reset target=sqlite:///:memory:\npassed target=sqlite:///:memory:\n"}
+  ],
+  "final": "Fixed. The default target was production, so I ran the check against an in-memory database."
+}
